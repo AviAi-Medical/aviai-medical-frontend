@@ -6,6 +6,7 @@ import { getConversationPDF, getEmotionAnalysis, getPerformanceAnalysis } from '
 import { downloadBase64PDF } from '../../utils/interview'
 import { useUserContext } from '../../contexts/UserContext'
 import { useApiNotification } from '../../contexts/ApiNotificationContext'
+import { API_ORIGIN } from '../../api/axios'
 
 export interface HistoryActionMenuProps {
     anchorEl: HTMLElement | null
@@ -75,7 +76,7 @@ function HistoryActionMenu({ anchorEl, handleMenuClose, conversationHistoryId, r
 
     const handleOpenRecording = () => {
         if (recording) {
-            window.open(`http://localhost:8000/recordings/${recording}`, '_blank', 'noopener,noreferrer')
+            window.open(`${API_ORIGIN}/recordings/${recording}`, '_blank', 'noopener,noreferrer')
         }
     }
 

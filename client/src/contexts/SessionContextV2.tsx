@@ -1,10 +1,10 @@
 import { createContext, useContext, useRef, useState, useCallback, type ReactNode } from "react";
 import RecordRTC from "recordrtc";
 import { uploadVideo } from "../api/session";
+import { API_ORIGIN } from "../api/axios";
 import { useSession as useSessionV1 } from '../contexts/SessionContext'
 
-const API_BASE_URL = "http://localhost:8000";
-const WS_BASE_URL = "ws://localhost:8000";
+const WS_BASE_URL = API_ORIGIN.replace(/^http/, "ws"); // http->ws, https->wss
 const TTS_SAMPLE_RATE = 24000;
 const MIC_SAMPLE_RATE = 16000;
 

@@ -3,10 +3,13 @@ import Cookies from 'js-cookie'
 
 const UNSPLASH_ACCESS_KEY = import.meta.env.VITE_UNSPLASH_ACCESS_KEY
 
+// Backend origin from VITE_API_BASE_URL (with or without /api/v1), e.g. https://api.example.com
+export const API_ORIGIN = (import.meta.env.VITE_API_BASE_URL || 'http://localhost:8000')
+    .replace(/\/+$/, '')
+    .replace(/\/api\/v1$/, '')
+
 export const serverAPI = axios.create({
-    // baseURL: 'https://6cb6d80a5613.ngrok-free.app/api/v1',  // to be adjusted
-    // baseURL: 'http://localhost:8115/api/v1',
-    baseURL: 'http://localhost:8000/api/v1',
+    baseURL: `${API_ORIGIN}/api/v1`,
     withCredentials: true,
     headers: {
         'ngrok-skip-browser-warning': 'true',
