@@ -61,7 +61,7 @@ function MeetingProvider({ children }: { children: ReactNode }) {
         })
     }, [])
 
-    // Toggle microphone using WebSocket-based push-to-talk
+    // Toggle microphone on/off (continuous listening over WebSocket)
     const toggleMic = useCallback(() => {
         toggleSpeaking()
         setMicEnabled(!micEnabled)

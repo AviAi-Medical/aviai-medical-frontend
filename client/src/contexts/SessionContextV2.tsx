@@ -8,6 +8,12 @@ const WS_BASE_URL = "ws://localhost:8000";
 const TTS_SAMPLE_RATE = 24000;
 const MIC_SAMPLE_RATE = 16000;
 
+// Continuous mic: voice activity detection settings
+const SPEECH_THRESHOLD = 0.015; // RMS volume counted as speech; raise in noisy rooms
+const SILENCE_MS = 1500; // pause length that ends an utterance
+const PRE_ROLL_CHUNKS = 2; // audio kept from before speech, so first words aren't cut
+const REPLY_TIMEOUT_MS = 20000; // resume listening if no reply arrives
+
 type SessionStatus = "idle" | "connecting" | "listening" | "speaking" | "disconnected" | "error";
 
 type SessionContextV2Type = {
@@ -54,6 +60,15 @@ const float32ToPcm16 = (float32Array: Float32Array): Int16Array => {
   return pcm16;
 };
 
+const getVolume = (pcm16: Int16Array): number => {
+  let sum = 0;
+  for (let i = 0; i < pcm16.length; i++) {
+    const s = pcm16[i] / 32768;
+    sum += s * s;
+  }
+  return Math.sqrt(sum / pcm16.length);
+};
+
 const SessionContextV2 = createContext<SessionContextV2Type | null>(null);
 
 export const SessionProviderV2 = ({ children }: SessionProviderV2Props) => {
@@ -77,7 +92,12 @@ export const SessionProviderV2 = ({ children }: SessionProviderV2Props) => {
   const audioCtxRef = useRef<AudioContext | null>(null);
   const micCtxRef = useRef<AudioContext | null>(null);
   const processorRef = useRef<ScriptProcessorNode | null>(null);
-  const speakingRef = useRef(false);
+  const speakingRef = useRef(false); // mic switched on
+  const utteranceRef = useRef(false); // user is mid-sentence
+  const silenceMsRef = useRef(0);
+  const preRollRef = useRef<ArrayBuffer[]>([]);
+  const playingRef = useRef(false); // assistant audio is playing
+  const replyTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null); // set while awaiting a reply
   const streamRef = useRef<MediaStream | null>(null);
 
   // Send JSON message via WebSocket
@@ -86,6 +106,24 @@ export const SessionProviderV2 = ({ children }: SessionProviderV2Props) => {
       conversationWsRef.current.send(JSON.stringify(message));
     }
   }, []);
+
+  const stopWaitingForReply = useCallback(() => {
+    if (replyTimeoutRef.current) clearTimeout(replyTimeoutRef.current);
+    replyTimeoutRef.current = null;
+  }, []);
+
+  // Close the current utterance so the backend processes it
+  const endUtterance = useCallback(() => {
+    preRollRef.current = [];
+    silenceMsRef.current = 0;
+    if (!utteranceRef.current) return;
+    utteranceRef.current = false;
+    sendJson({ type: "end_of_utterance" });
+    stopWaitingForReply();
+    replyTimeoutRef.current = setTimeout(() => {
+      replyTimeoutRef.current = null;
+    }, REPLY_TIMEOUT_MS);
+  }, [sendJson, stopWaitingForReply]);
 
   // Initialize audio output
   const initAudioOutput = useCallback(async () => {
@@ -105,12 +143,15 @@ export const SessionProviderV2 = ({ children }: SessionProviderV2Props) => {
     source.buffer = buffer;
     source.connect(ctx.destination);
     setIsPlayingAudio(true);
+    playingRef.current = true;
+    stopWaitingForReply();
     source.onended = () => {
+      playingRef.current = false;
       setIsPlayingAudio(false);
       onComplete();
     };
     source.start();
-  }, []);
+  }, [stopWaitingForReply]);
 
   // Initialize microphone
   const initMicrophone = useCallback(async () => {
@@ -138,9 +179,34 @@ export const SessionProviderV2 = ({ children }: SessionProviderV2Props) => {
   // Handle mic audio data
   const handleMicAudioData = useCallback((audioBuffer: ArrayBuffer) => {
     if (!speakingRef.current) return;
-    if (!conversationWsRef.current || conversationWsRef.current.readyState !== WebSocket.OPEN) return;
-    conversationWsRef.current.send(audioBuffer);
-  }, []);
+    const ws = conversationWsRef.current;
+    if (!ws || ws.readyState !== WebSocket.OPEN) return;
+
+    // Ignore the mic while the assistant is thinking or talking
+    if (playingRef.current || replyTimeoutRef.current) {
+      preRollRef.current = [];
+      return;
+    }
+
+    const samples = new Int16Array(audioBuffer);
+    const isSpeech = getVolume(samples) > SPEECH_THRESHOLD;
+
+    if (!utteranceRef.current) {
+      if (!isSpeech) {
+        preRollRef.current = [...preRollRef.current, audioBuffer].slice(-PRE_ROLL_CHUNKS);
+        return;
+      }
+      utteranceRef.current = true;
+      preRollRef.current.forEach(chunk => ws.send(chunk));
+      preRollRef.current = [];
+    }
+
+    ws.send(audioBuffer);
+    silenceMsRef.current = isSpeech
+      ? 0
+      : silenceMsRef.current + (samples.length / MIC_SAMPLE_RATE) * 1000;
+    if (silenceMsRef.current >= SILENCE_MS) endUtterance();
+  }, [endUtterance]);
 
   // Handle conversation messages from WebSocket
   const handleConversationMessage = useCallback((event: MessageEvent) => {
@@ -153,6 +219,7 @@ export const SessionProviderV2 = ({ children }: SessionProviderV2Props) => {
       }
       if (msg.type === "status") {
         setStatus(msg.state);
+        if (msg.state === "listening") stopWaitingForReply();
       }
       if (msg.type === "user_query") {
         setUserQuery(msg.query)
@@ -163,7 +230,7 @@ export const SessionProviderV2 = ({ children }: SessionProviderV2Props) => {
     playAudio(event.data, () => {
       sendJson({ type: "audio_playback_complete" });
     });
-  }, [playAudio, sendJson]);
+  }, [playAudio, sendJson, stopWaitingForReply]);
 
   // Connect to conversation WebSocket
   const connectConversation = useCallback(async (sessionIdToConnect?: string): Promise<void> => {
@@ -209,16 +276,15 @@ export const SessionProviderV2 = ({ children }: SessionProviderV2Props) => {
     }
   }, [sessionId, initAudioOutput, initMicrophone, setupProcessor, handleMicAudioData, handleConversationMessage]);
 
-  // Toggle speaking (push-to-talk)
+  // Turn the continuous mic on or off
   const toggleSpeaking = useCallback(() => {
     if (!connected) return;
     const next = !speakingRef.current;
     speakingRef.current = next;
     setIsSpeaking(next);
-    if (!next) {
-      sendJson({ type: "end_of_utterance" });
-    }
-  }, [connected, sendJson]);
+    // Switching off mid-sentence still sends what was said
+    if (!next) endUtterance();
+  }, [connected, endUtterance]);
 
   const sendMessage = useCallback((text: string) => {
     if (!connected || !text.trim()) return;
@@ -251,9 +317,14 @@ export const SessionProviderV2 = ({ children }: SessionProviderV2Props) => {
     setConnected(false);
     setIsSpeaking(false);
     speakingRef.current = false;
+    utteranceRef.current = false;
+    silenceMsRef.current = 0;
+    preRollRef.current = [];
+    playingRef.current = false;
+    stopWaitingForReply();
     setStatus("disconnected");
     setLatestResponse("");
-  }, []);
+  }, [stopWaitingForReply]);
 
   // Reset session (for creating a new one)
   const resetSession = useCallback(() => {
