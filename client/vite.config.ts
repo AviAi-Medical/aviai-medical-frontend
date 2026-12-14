@@ -17,6 +17,9 @@ export default defineConfig({
       'aviai-medical-frontend.onrender.com'
     ]
   },
+  preview: {
+    allowedHosts: ['localhost', '127.0.0.1', 'aviai-medical-frontend.onrender.com']
+  },
   css: {
     devSourcemap: true
   },
