@@ -97,6 +97,7 @@ function ControlBar({}: ControlBarProps) {
             </Tooltip>
 
 
+            {/* Record button hidden for now
             <Tooltip title={'Record'} placement='top'>
                 <ControlButton
                     disabled={hasRecorded}
@@ -107,6 +108,7 @@ function ControlBar({}: ControlBarProps) {
                     selected={isRecording}
                 />
             </Tooltip>
+            */}
 
             <Tooltip title={'Chat'} placement='top'>
                 <ControlButton
