@@ -1,11 +1,13 @@
 import { Box, Stack } from '@mui/material'
 import { Form, Formik, type FormikHelpers, type FormikProps } from 'formik'
 import TextFormInput from '../common/TextFormInput'
-import Textarea from '../common/Textarea'
+import DropdownFormInput from '../common/DropdownFormInput'
 import type { RefObject } from 'react'
 import type { UseCaseFormValues } from '../../types/usecase'
 import * as Yup from 'yup'
 import FormErrorMessage from '../common/FormErrorMessage'
+import { toScenarioDataForm } from '../../utils/scenarioData'
+import ScenarioSections from '../common/ScenarioSections'
 
 type CreateUseCaseFormProps = {
     data: UseCaseFormValues | undefined
@@ -16,9 +18,8 @@ type CreateUseCaseFormProps = {
 function CreateUseCaseForm({ handleSubmit, formRef, data }: CreateUseCaseFormProps) {
     const validationSchema = Yup.object().shape({
         name: Yup.string().required('Field is required'),
-        personalCharacteristic: Yup.string().required('Field is required'),
-        scenario: Yup.string().required('Field is required'),
-        attitude: Yup.string().required('Field is required'),
+        characterName: Yup.string(),
+        gender: Yup.string()
     })
 
     return (
@@ -27,10 +28,10 @@ function CreateUseCaseForm({ handleSubmit, formRef, data }: CreateUseCaseFormPro
                 innerRef={formRef}
                 initialValues={{
                     name: data?.name || '',
-                    personalCharacteristic: data?.personalCharacteristic || '',
+                    characterName: data?.characterName || '',
+                    gender: data?.gender || '',
                     scenario: data?.scenario || '',
-                    attitude: data?.attitude || '',
-                    interviewRule: data?.interviewRule || ''
+                    scenarioData: toScenarioDataForm(data?.scenarioData)
                 }}
                 onSubmit={handleSubmit}
                 validateOnChange={false}
@@ -39,7 +40,7 @@ function CreateUseCaseForm({ handleSubmit, formRef, data }: CreateUseCaseFormPro
             >
                 {({ handleChange, errors, touched }) => (
                     <Form style={{ width: '100%' }}>
-                        <Stack sx={{ display: 'flex', gap: 1 }}>
+                        <Stack sx={{ display: 'flex', gap: 1.5 }}>
                             <Box>
                                 <TextFormInput
                                     label={'Scenario Name'}
@@ -53,37 +54,30 @@ function CreateUseCaseForm({ handleSubmit, formRef, data }: CreateUseCaseFormPro
                                 {touched.name && errors.name ? <FormErrorMessage msg={errors.name} /> : null}
                             </Box>
 
-                            <Box>
-                                <Textarea
-                                    label={'Personal Characteristics'}
-                                    name={'personalCharacteristic'}
-                                    onChange={handleChange}
+                            <Stack direction='row' spacing={2}>
+                                <Box sx={{ flex: 1 }}>
+                                    <TextFormInput
+                                        label={'Character Name'}
+                                        name='characterName'
+                                        fullWidth
+                                        size='small'
+                                        type='text'
+                                        onChange={handleChange}
+                                    />
+                                </Box>
+                                <DropdownFormInput
+                                    options={[
+                                        { label: 'Male', value: 'male' },
+                                        { label: 'Female', value: 'female' }
+                                    ]}
+                                    name='gender'
+                                    label='Gender'
+                                    size='small'
+                                    sx={{ minWidth: 150 }}
                                 />
-                                {touched.personalCharacteristic && errors.personalCharacteristic ? (
-                                    <FormErrorMessage msg={errors.personalCharacteristic} />
-                                ) : null}
-                            </Box>
+                            </Stack>
 
-                            <Box>
-                                <Textarea label={'Scenario Context'} name={'scenario'} onChange={handleChange} />
-                                {touched.scenario && errors.scenario ? (
-                                    <FormErrorMessage msg={errors.scenario} />
-                                ) : null}
-                            </Box>
-
-                            <Box>
-                                <Textarea label={'Attitude'} name={'attitude'} onChange={handleChange} />
-                                {touched.attitude && errors.attitude ? (
-                                    <FormErrorMessage msg={errors.attitude} />
-                                ) : null}
-                            </Box>
-
-                            <Box>
-                                <Textarea label={'Rule In Interview'} name={'interviewRule'} onChange={handleChange} />
-                                {touched.interviewRule && errors.interviewRule ? (
-                                    <FormErrorMessage msg={errors.interviewRule} />
-                                ) : null}
-                            </Box>
+                            <ScenarioSections />
                         </Stack>
                     </Form>
                 )}

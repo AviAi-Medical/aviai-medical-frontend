@@ -200,7 +200,7 @@ function UseCaseCard({ data }: UseCaseCardProps) {
                     textOverflow: 'ellipsis'
                 }}
             >
-                { data.scenario }
+                {data.presentingComplaint}
             </Typography>
 
             <Divider />

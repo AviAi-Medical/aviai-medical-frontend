@@ -4,6 +4,7 @@ import type { UseCaseContext, UseCaseData } from '../types/usecase'
 import { useLoading } from './LoadingContext'
 import { useUserContext } from './UserContext'
 import { useLocation } from 'react-router-dom'
+import { getPresentingComplaint } from '../utils/scenarioData'
 
 const UseCasesContext = createContext<UseCaseContext | undefined>(undefined)
 
@@ -26,14 +27,12 @@ function UseCasesProvider({ children }: { children: ReactNode }) {
         const data = res.map((item: any) => ({
             id: item.scenario_id,
             name: item.scenario_name,
-            personalCharacteristic: item.personal_characteristic,
             scenario: '',
-            attitude: item.attitude_in_interview,
+            presentingComplaint: getPresentingComplaint(item),
             characterName: item.character_name,
             createdAt: item.created_at,
             gender: item.character_gender,
-            industry: item.industry,
-            interviewRule: item.rule_interview
+            industry: item.industry
         }))
         setUseCases(data)
     }
@@ -44,15 +43,13 @@ function UseCasesProvider({ children }: { children: ReactNode }) {
         const data = res.map((item: any) => ({
             id: item.usecase_id,
             name: item.usecase_name,
-            personalCharacteristic: item.personal_characteristic,
             scenario: '',
+            presentingComplaint: getPresentingComplaint(item),
             summary: item.usecase_summary,
-            attitude: item.attitude_in_interview,
             characterName: item.character_name,
             createdAt: item.created_at,
             gender: item.character_gender,
-            industry: item.industry,
-            interviewRule: item.rule_interview
+            industry: item.industry
         }))
         setUseCases(data)
     }
@@ -64,12 +61,10 @@ function UseCasesProvider({ children }: { children: ReactNode }) {
                 const data = res.map((item: any) => ({
                     id: item.scenario_id,
                     name: item.scenario_name,
-                    personalCharacteristic: item.personal_characteristics,
                     scenario: item.scenario_text,
-                    attitude: item.attitude_in_interview,
+                    presentingComplaint: getPresentingComplaint(item),
                     createdAt: item.created_at,
-                    category: item.category,
-                    interviewRule: item.rule_interview
+                    category: item.category
                 }))
                 setUseCases(data)
             } catch (err) {

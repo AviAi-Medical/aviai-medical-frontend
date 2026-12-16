@@ -2,17 +2,19 @@ import type { ConversationContent, ConversationHistory, Session } from '../types
 import type { UseCaseData } from '../types/usecase'
 import type { Note } from '../types/common'
 import type { PromptTemplate } from '../types/prompt'
+import { getPresentingComplaint } from './scenarioData'
 
 export function mapUseCase(item: any): UseCaseData {
     return {
         id: item.scenario_id,
         name: item.scenario_name,
-        personalCharacteristic: item.personal_characteristics,
+        characterName: item.character_name,
+        gender: item.character_gender,
         scenario: item.scenario_text,
-        attitude: item.attitude_in_interview,
+        presentingComplaint: getPresentingComplaint(item),
+        scenarioData: item.scenario_data ?? undefined,
         createdAt: item.created_at,
         category: item.category,
-        interviewRule: item.rule_interview,
         createdBy: item.created_by
     }
 }

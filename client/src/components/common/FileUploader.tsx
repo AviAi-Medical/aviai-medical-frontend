@@ -34,11 +34,11 @@ function FileUploader({ setData, setActiveStep }: FileUploaderProps) {
                 const res = await extractDocument(file)
                 console.log(res)
                 setData({
-                    name: res.scenario_name,
-                    personalCharacteristic: res.personal_characteristics,
-                    scenario: res.scenario,
-                    attitude: res.attitude_in_interview,
-                    interviewRule: ''
+                    name: res.scenario_name ?? '',
+                    characterName: res.character_name ?? '',
+                    gender: res.gender ?? '',
+                    scenario: res.scenario ?? '',
+                    scenarioData: res.scenario_data
                 })
                 setActiveStep((prev) => prev + 1)
             } finally {

@@ -35,6 +35,7 @@ function UseCaseDetails() {
             if (id) {
                 setLoading(true)
                 const data = await getUseCase(id)
+                console.log('Use case detail:', data)
                 setCurrentUseCase(data)
             }
         } catch (error) {
@@ -49,6 +50,7 @@ function UseCaseDetails() {
         if (!id || !user?.id || !useCase) return
 
         const res = await createNewSession(id, user.id)
+        console.log('Create session response:', res)
 
         setSession({
             id: res.session_id,

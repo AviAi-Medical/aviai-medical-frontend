@@ -80,6 +80,13 @@ function Inner() {
 
     const [noteText, setNoteText] = useState('')
 
+    // Log what the interview is built from when entering
+    useEffect(() => {
+        console.log('Interview session:', session)
+        console.log('Interview use case:', usecase)
+        console.log('Interview scenario text:\n', usecase?.scenario)
+    }, [session?.id, usecase?.id])
+
     // Connect to WebSocket on mount
     useEffect(() => {
         if (!session?.id) return

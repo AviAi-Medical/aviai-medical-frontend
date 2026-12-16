@@ -19,8 +19,9 @@ import { useUserContext } from '../../contexts/UserContext'
 import type { PromptTemplate } from '../../types/prompt'
 import ChooseTemplate from './ChooseTemplate'
 import FileUploader from '../common/FileUploader'
-import { FileDownloadRounded } from '@mui/icons-material'
+// import { FileDownloadRounded } from '@mui/icons-material'
 import { usePromptContext } from '../../contexts/PromptContext'
+import { scenarioDataToPayload } from '../../utils/scenarioData'
 
 function CreateUseCaseButton() {
     const [open, setOpen] = useState(false)
@@ -90,15 +91,16 @@ function CreateUseCaseButton() {
         }
     }
 
-    const handleDownload = () => {
-        const link = document.createElement('a')
-        link.href = './Template.docx'
-        link.download = 'Template.docx'
-        document.body.appendChild(link)
-        link.click()
-        document.body.removeChild(link)
+    // Download template (disabled)
+    // const handleDownload = () => {
+    //     const link = document.createElement('a')
+    //     link.href = './Template.docx'
+    //     link.download = 'Template.docx'
+    //     document.body.appendChild(link)
+    //     link.click()
+    //     document.body.removeChild(link)
 
-    }
+    // }
 
     const handleSubmit = async (values: FormikValues, props: any) => {
         const { setSubmitting } = props
@@ -109,12 +111,11 @@ function CreateUseCaseButton() {
             const res = await createUseCase(
                 values.name,
                 selectedTemplate?.category ?? '',
-                values.scenario,
+                scenarioDataToPayload(values.scenarioData),
                 selectedTemplate?.id ?? '',
-                values.personalCharacteristic,
-                values.attitude,
-                values.interviewRule,
-                userId
+                userId,
+                values.characterName,
+                values.gender
             )
             console.log(res)
             addNotification('Create Scenario', 200)
@@ -229,6 +230,7 @@ function CreateUseCaseButton() {
                                 unmountOnExit
                             >
                                 <Box>
+                                    {/* Download template (disabled)
                                     <Box
                                         onClick={handleDownload}
                                         sx={{
@@ -252,6 +254,7 @@ function CreateUseCaseButton() {
                                             Download Template
                                         </Typography>
                                     </Box>
+                                    */}
                                     <FileUploader setData={setData} setActiveStep={setActiveStep} />
                                 </Box>
                             </Fade>

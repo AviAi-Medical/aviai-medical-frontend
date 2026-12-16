@@ -29,12 +29,13 @@ export async function updateUseCase(useCase: UseCaseData) {
     try {
         const res = await serverAPI.patch(`/scenario/${useCase.id}`, {
             usecase_name: useCase.name,
-            personal_characteristics: useCase.personalCharacteristic,
-            attitude_in_interview: useCase.attitude,
-            rule_interview: useCase.interviewRule,
+            character_name: useCase.characterName,
+            character_gender: useCase.gender,
             created_by: useCase.createdBy,
             category: useCase.category,
-            scenario_text: useCase.scenario
+            ...(useCase.scenarioData
+                ? { scenario_data: useCase.scenarioData }
+                : { scenario_text: useCase.scenario })
         })
 
         if (res.status === 200) {
@@ -62,25 +63,26 @@ export async function deleteUseCase(id: string) {
 export const createUseCase = async (
     name: string,
     category: string,
-    scenarioText: string,
+    scenarioData: Record<string, unknown>,
     promptId: string,
-    personalCharacteristic: string,
-    attitude: string,
-    interviewRule: string,
     createdBy: string,
+    characterName = '',
+    gender = ''
 ) => {
+    const payload = {
+        scenario_name: name,
+        prompt_id: promptId,
+        created_by: createdBy,
+        scenario_data: scenarioData,
+        category: category,
+        character_name: characterName,
+        character_gender: gender
+    }
+    console.log('Create scenario request: POST /scenario', payload)
+
     const res = await serverAPI.post(
         '/scenario',
-        {
-            scenario_name: name,
-            prompt_id: promptId,
-            created_by: createdBy,
-            scenario_text: scenarioText,
-            category: category,
-            personal_characteristics: personalCharacteristic,
-            attitude_in_interview: attitude,
-            rule_interview: interviewRule
-        },
+        payload,
         {
             headers: {
                 'Content-Type': 'application/json'

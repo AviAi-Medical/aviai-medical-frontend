@@ -3,12 +3,14 @@ import type { Dispatch, SetStateAction } from 'react'
 export interface UseCaseData {
     id: string
     name: string
-    personalCharacteristic: string
+    characterName?: string
+    gender?: string
     scenario: string
-    attitude: string
+    presentingComplaint?: string
+    /** structured scenario returned by the backend (`scenario_data`) */
+    scenarioData?: Record<string, any>
     createdAt: string
     category: string
-    interviewRule: string
     createdBy: string
 }
 
@@ -22,8 +24,9 @@ export type UseCaseContext = {
 
 export type UseCaseFormValues = {
     name: string
-    personalCharacteristic: string
+    characterName: string
+    gender: string
     scenario: string
-    attitude: string
-    interviewRule: string
+    /** raw `scenario_data` returned by /document/extract */
+    scenarioData?: any
 }
