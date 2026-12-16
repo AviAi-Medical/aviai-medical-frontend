@@ -50,6 +50,7 @@ function Inner() {
         isPlayingAudio,
         latestResponse,
         avatarInstructions,
+        avatarGesture,
         userQuery,
         connectConversation,
         toggleSpeaking,
@@ -57,7 +58,7 @@ function Inner() {
         resetSession
     } = useSession()
 
-    const { setTranscripts, setMessages, transcripts, setFacialExpression, setIsSpeaking, addUserMessage } = useConversation()
+    const { setTranscripts, setMessages, transcripts, setFacialExpression, setGesture, setIsSpeaking, addUserMessage } = useConversation()
     const { loading } = useLoading()
 
     const { showChat, cameraEnabled, showTranscript, showNote, option, setOption, stopVideoRecording, toggleMic } = useMeetingContext()
@@ -109,6 +110,11 @@ function Inner() {
     useEffect(() => {
         setFacialExpression(avatarInstructions)
     }, [avatarInstructions, setFacialExpression])
+
+    // Gesture the backend asked for with the latest reply
+    useEffect(() => {
+        setGesture(avatarGesture)
+    }, [avatarGesture, setGesture])
 
     // Handle latestResponse from WebSocket
     useEffect(() => {

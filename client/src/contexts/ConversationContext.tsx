@@ -1,9 +1,13 @@
 import { createContext, useContext, useEffect, useState, type SetStateAction, type Dispatch } from 'react'
 import { type Transcript } from '../types/meeting'
+import { DEFAULT_EXPRESSION } from '../utils/lipsyncAndExpression'
 
 type ConversationContextType = {
     facialExpression: string
     setFacialExpression: (value: string) => void
+    /** gesture the backend asked for with the current reply ('' = choose one for the mood) */
+    gesture: string
+    setGesture: (value: string) => void
     isSpeaking: boolean
     setIsSpeaking: (value: boolean) => void
     transcripts: Transcript[]
@@ -16,7 +20,8 @@ type ConversationContextType = {
 const ConversationContext = createContext<ConversationContextType | undefined>(undefined)
 
 export const ConversationProvider = ({ children }: { children: React.ReactNode }) => {
-    const [facialExpression, setFacialExpression] = useState('happy')
+    const [facialExpression, setFacialExpression] = useState<string>(DEFAULT_EXPRESSION)
+    const [gesture, setGesture] = useState('')
     const [isSpeaking, setIsSpeaking] = useState(false)
     const [transcripts, setTranscripts] = useState<Transcript[]>([])
     const [messages, setMessages] = useState<Transcript[]>([])
@@ -47,6 +52,8 @@ export const ConversationProvider = ({ children }: { children: React.ReactNode }
             value={{
                 facialExpression,
                 setFacialExpression,
+                gesture,
+                setGesture,
                 isSpeaking,
                 setIsSpeaking,
                 transcripts,

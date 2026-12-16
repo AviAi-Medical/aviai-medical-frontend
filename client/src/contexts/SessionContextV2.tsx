@@ -3,6 +3,8 @@ import RecordRTC from "recordrtc";
 import { uploadVideo } from "../api/session";
 import { API_ORIGIN } from "../api/axios";
 import { useSession as useSessionV1 } from '../contexts/SessionContext'
+import { setSpeechText, startSpeech, endSpeech } from '../utils/speechAudio'
+import { pickAvatarMood, DEFAULT_EXPRESSION } from '../utils/lipsyncAndExpression'
 
 const WS_BASE_URL = API_ORIGIN.replace(/^http/, "ws"); // http->ws, https->wss
 const TTS_SAMPLE_RATE = 24000;
@@ -27,6 +29,7 @@ type SessionContextV2Type = {
   userQuery: string;
   voiceInstructions: string;
   avatarInstructions: string;
+  avatarGesture: string;
   error: string | null;
   connectConversation: (sessionIdToConnect?: string) => Promise<void>;
   toggleSpeaking: () => void;
@@ -81,7 +84,8 @@ export const SessionProviderV2 = ({ children }: SessionProviderV2Props) => {
   const [latestResponse, setLatestResponse] = useState("");
   const [userQuery, setUserQuery] = useState("")
   const [voiceInstructions, setVoiceInstructions] = useState("neutral");
-  const [avatarInstructions, setAvatarInstructions] = useState("neutral");
+  const [avatarInstructions, setAvatarInstructions] = useState<string>(DEFAULT_EXPRESSION);
+  const [avatarGesture, setAvatarGesture] = useState("");
   const [error, setError] = useState<string | null>(null);
 
   const { session } = useSessionV1()
@@ -148,9 +152,13 @@ export const SessionProviderV2 = ({ children }: SessionProviderV2Props) => {
     source.onended = () => {
       playingRef.current = false;
       setIsPlayingAudio(false);
+      endSpeech();
       onComplete();
     };
-    source.start();
+    // Start slightly ahead so the lip-sync clock and the sound begin together
+    const startAt = ctx.currentTime + 0.05;
+    startSpeech(float32, TTS_SAMPLE_RATE, () => ctx.currentTime - startAt - (ctx.outputLatency || 0));
+    source.start(startAt);
   }, [stopWaitingForReply]);
 
   // Initialize microphone
@@ -214,8 +222,11 @@ export const SessionProviderV2 = ({ children }: SessionProviderV2Props) => {
       const msg = JSON.parse(event.data);
       if (msg.type === "assistant_text") {
         setLatestResponse(msg.content);
+        setSpeechText(msg.content); // the avatar's lip sync is built from this text
         setVoiceInstructions(msg.voice_instructions || "neutral");
-        setAvatarInstructions(msg.avatar_instructions || "neutral");
+        console.log("assistant_text:", msg);
+        setAvatarInstructions(pickAvatarMood(msg));
+        setAvatarGesture(typeof msg.gesture === "string" ? msg.gesture : "");
       }
       if (msg.type === "status") {
         setStatus(msg.state);
@@ -312,6 +323,7 @@ export const SessionProviderV2 = ({ children }: SessionProviderV2Props) => {
     micCtxRef.current = null;
     audioCtxRef.current?.close();
     audioCtxRef.current = null;
+    endSpeech();
 
     // Reset state
     setConnected(false);
@@ -474,6 +486,7 @@ export const SessionProviderV2 = ({ children }: SessionProviderV2Props) => {
     latestResponse,
     voiceInstructions,
     avatarInstructions,
+    avatarGesture,
     error,
     userQuery,
     // Actions
