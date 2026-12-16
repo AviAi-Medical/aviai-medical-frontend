@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useCallback, useEffect, useMemo, useState } from 'react'
 import HistoryTable from '../components/History/HistoryTable'
 import PageLayout from '../components/layout/PageLayout'
 import { getUserSessions } from '../api/session'
@@ -7,31 +7,27 @@ import type { Session } from '../types/session'
 import { useLoading } from '../contexts/LoadingContext'
 import FullPageLoader from '../components/common/FullPageLoader'
 
+// Last fetched sessions, kept between visits so the page can render immediately on re-entry
+let cachedSessions: Session[] | null = null
+
 function History() {
-    const [sessions, setSessions] = useState<Session[]>([])
-    const [usecaseMap, setUsecaseMap] = useState<Record<string, { name: string; category: string }>>({})
+    const [sessions, setSessions] = useState<Session[]>(cachedSessions ?? [])
     const { useCases } = useUseCasesContext()
     const { loading, setLoading } = useLoading()
 
-   useEffect(() => {
-        const handleVisibilityChange = () => {
-            if (document.visibilityState === 'visible') {
-                console.log('Tab is visible, reloading...')
-                window.location.reload()
-            }
-        }
+    // Derived from the scenario list, so a scenario refresh does not re-fetch the sessions
+    const usecaseMap = useMemo(() => {
+        const map: Record<string, { name: string; category: string }> = {}
+        useCases.forEach((uc) => {
+            map[uc.id] = { name: uc.name, category: uc.category }
+        })
+        return map
+    }, [useCases])
 
-        document.addEventListener('visibilitychange', handleVisibilityChange)
-
-        return () => {
-            document.removeEventListener('visibilitychange', handleVisibilityChange)
-        }
-    }, [])
-
-    useEffect(() => {
-        const fetchData = async () => {
+    const fetchData = useCallback(
+        async (showLoader = true) => {
             try {
-                setLoading(true)
+                if (showLoader) setLoading(true)
                 const sessionData = await getUserSessions()
 
                 const sortedSessions = sessionData.sort((a, b) => {
@@ -40,22 +36,33 @@ function History() {
                     return dateB - dateA
                 })
 
-                const map: Record<string, { name: string; category: string }> = {}
-                useCases.forEach((uc) => {
-                    map[uc.id] = { name: uc.name, category: uc.category }
-                })
-
-                setUsecaseMap(map)
+                cachedSessions = sortedSessions
                 setSessions(sortedSessions)
             } catch (err) {
                 console.error('Error fetching history', err)
             } finally {
-                setLoading(false)
+                if (showLoader) setLoading(false)
+            }
+        },
+        [setLoading]
+    )
+
+    useEffect(() => {
+        // show the overlay only on the very first visit; otherwise refresh behind the cached table
+        fetchData(cachedSessions === null)
+    }, [fetchData])
+
+    // Refresh quietly (no overlay, no page reload) when returning to this tab
+    useEffect(() => {
+        const handleVisibilityChange = () => {
+            if (document.visibilityState === 'visible') {
+                fetchData(false)
             }
         }
 
-        fetchData()
-    }, [useCases])
+        document.addEventListener('visibilitychange', handleVisibilityChange)
+        return () => document.removeEventListener('visibilitychange', handleVisibilityChange)
+    }, [fetchData])
 
     return (
         <PageLayout headerProps={{ title: 'History', total: sessions.length, pageType: 'Histories' }}>
